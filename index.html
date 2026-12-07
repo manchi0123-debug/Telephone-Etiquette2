@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>電話應對小達人 — Cosmopol 擬真話機訓練</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* 基礎與全螢幕鎖定設定，避免平板誤觸捲動 */
+        html, body {
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #d6c7b2; /* 模擬木紋辦公桌底色 */
+            background-image: repeating-linear-gradient(
+                90deg,
+                rgba(139, 90, 43, 0.04) 0px,
+                rgba(139, 90, 43, 0.04) 2px,
+                transparent 2px,
+                transparent 12px
+            );
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* Cosmopol OA-PHONE 擬真外殼質感 */
+        .phone-body {
+            background: linear-gradient(145deg, #f3efe6 0%, #e4decb 100%);
+            box-shadow: 
+                0 20px 35px rgba(45, 35, 20, 0.35),
+                inset 0 2px 4px rgba(255, 255, 255, 0.9),
+                inset 0 -4px 8px rgba(160, 148, 125, 0.5);
+            border: 2px solid #cfc6b2;
+        }
+
+        /* 經典棕色數字鍵立體按鈕 */
+        .phone-key {
+            background: linear-gradient(180deg, #8b8170 0%, #6e6556 100%);
+            box-shadow: 0 4px 0 #4a4338, 0 5px 8px rgba(0,0,0,0.25);
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+        }
+        .phone-key:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #4a4338, 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* 底部機能鍵（白灰與橘色） */
+        .func-key-white {
+            background: linear-gradient(180deg, #f8f6f0 0%, #e2ddd0 100%);
+            box-shadow: 0 4px 0 #b5ae9e, 0 5px 6px rgba(0,0,0,0.2);
+        }
+        .func-key-white:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #b5ae9e;
+        }
+        .func-key-orange {
+            background: linear-gradient(180deg, #ff7033 0%, #e04d10 100%);
+            box-shadow: 0 4px 0 #9e3104, 0 5px 8px rgba(224,77,16,0.35);
+        }
+
+        /* 紅色來電指示燈閃爍 */
+        @keyframes ringBlink {
+            0%, 100% { 
+                background-color: #ef4444; 
+                box-shadow: 0 0 18px 6px rgba(239, 68, 68, 0.85), inset 0 0 6px #fff;
+            }
+            50% { 
+                background-color: #991b1b; 
+                box-shadow: 0 0 4px 1px rgba(153, 27, 27, 0.4);
+            }
+        }
+        .ringer-lamp-active {
+            animation: ringBlink 0.45s infinite;
+        }
+
+        /* 白色話筒互動與拿起動畫 */
+        .handset-unit {
+            background: linear-gradient(90deg, #f7f4eb 0%, #fffdf9 35%, #e6e0d2 100%);
+            box-shadow: 
+                6px 8px 16px rgba(0, 0, 0, 0.28),
+                inset 2px 2px 5px rgba(255, 255, 255, 0.95),
+                inset -3px -3px 8px rgba(180, 170, 150, 0.5);
+            border: 2px solid #d5cebe;
+            transition: transform 0.55s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+            transform-origin: bottom left;
+            cursor: pointer;
+            z-index: 30;
+        }
+
+        /* 話筒響鈴提示：發光＋微幅震動 */
+        @keyframes handsetRingShake {
+            0%, 100% { transform: rotate(0deg) scale(1.01); }
+            20% { transform: rotate(-2.2deg) scale(1.02); }
+            40% { transform: rotate(2.2deg) scale(1.02); }
+            60% { transform: rotate(-1.8deg) scale(1.02); }
+            80% { transform: rotate(1.8deg) scale(1.02); }
+        }
+        .handset-ringing {
+            animation: handsetRingShake 0.5s infinite;
+            box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.85), 0 12px 25px rgba(0, 0, 0, 0.35);
+            border-color: #f59e0b;
+        }
+
+        /* 話筒已拿起（移開底座並斜靠在左側，模擬拿在耳邊） */
+        .handset-lifted {
+            transform: translate(-52px, -28px) rotate(-16deg) scale(1.03);
+            box-shadow: 18px 24px 32px rgba(0, 0, 0, 0.38), 0 0 0 4px rgba(16, 185, 129, 0.5);
+        }
+
+        /* 話筒等待掛斷提示 */
+        .handset-hangup-prompt {
+            transform: translate(-52px, -28px) rotate(-16deg) scale(1.03);
+            box-shadow: 0 0 0 6px rgba(244, 63, 94, 0.85), 18px 24px 32px rgba(0, 0, 0, 0.38);
+            border-color: #f43f5e;
+        }
+
+        /* 捲曲電話線 SVG 動畫 */
+        .cord-transition {
+            transition: all 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* 右側捲軸僅在必要小螢幕內部啟用，保持整體 100vh 鎖定 */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden text-slate-800">
+
+    <!-- 頂部簡潔導覽列（關卡選擇與標題） -->
+    <header class="h-14 bg-slate-800 text-white px-4 flex items-center justify-between shadow-md shrink-0 z-40">
+        <div class="flex items-center gap-2">
+            <span class="text-2xl">☎️</span>
+            <h1 class="text-lg md:text-xl font-black tracking-wide leading-none">
+                電話應對小達人
+            </h1>
+        </div>
+
+        <!-- 4 大關卡切換按鈕 -->
+        <nav id="level-tabs" class="flex items-center gap-1.5 md:gap-2">
+            <!-- 由 JS 動態生成關卡按鈕 -->
+        </nav>
+
+        <!-- 教師快速重置與聲音測試 -->
+        <div class="flex items-center gap-2">
+            <button id="btn-reset-level" onclick="safeAction(() => resetCurrentLevel())" class="bg-slate-700 hover:bg-slate-600 active:scale-95 text-xs md:text-sm font-bold px-3 py-1.5 rounded-xl border border-slate-500 transition">
+                🔄 重新練習
+            </button>
+        </div>
+    </header>
+
+    <!-- 主工作區：嚴格 左 70% + 右 30% 分割 -->
+    <main class="flex-1 flex flex-row w-full h-[calc(100vh-3.5rem)] overflow-hidden">
+
+        <!-- ================= 左側 70%：Cosmopol 話機操作台 + 麥克風放大監聽器 ================= -->
+        <section class="w-[70%] h-full flex flex-col justify-between items-center p-2 md:p-3 relative overflow-hidden">
+            
+            <!-- 話機上方操作狀態提示橫幅（無錯誤引導） -->
+            <div id="phone-status-banner" class="w-full max-w-3xl bg-white/95 backdrop-blur border-2 border-amber-400 rounded-2xl px-4 py-2.5 shadow-md flex items-center justify-between shrink-0 z-20">
+                <div class="flex items-center gap-2.5">
+                    <span id="status-icon" class="text-2xl">💡</span>
+                    <div id="status-text" class="text-base md:text-lg font-bold text-slate-800 leading-snug">
+                        <!-- 動態注入提示 -->
+                    </div>
+                </div>
+                <button id="btn-start-call" onclick="safeAction(() => startIncomingCall())" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black px-4 py-2 rounded-xl shadow-lg text-sm md:text-base transition shrink-0">
+                    🔔 開始來電
+                </button>
+            </div>
+
+            <!-- 中央：1:1 擬真 Cosmopol OA-PHONE (CEI-705B) 話機主體 -->
+            <div class="relative flex-1 w-full flex items-center justify-center my-1">
+                
+                <!-- 捲曲電話線 SVG (連接話機左下與話筒底部) -->
+                <svg id="phone-cord-svg" class="absolute inset-0 w-full h-full pointer-events-none z-20" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet">
+                    <path id="phone-cord-path" class="cord-transition" d="M 225 360 C 170 430, 175 490, 215 490 C 255 490, 250 420, 275 375" fill="none" stroke="#e8e2d5" stroke-width="14" stroke-linecap="round" />
+                    <path id="phone-cord-coil" class="cord-transition" d="M 225 360 C 170 430, 175 490, 215 490 C 255 490, 250 420, 275 375" fill="none" stroke="#b8b09e" stroke-width="14" stroke-dasharray="5 7" stroke-linecap="round" />
+                </svg>
+
+                <!-- 話機機身本體 -->
+                <div class="phone-body relative w-[520px] md:w-[580px] h-[360px] md:h-[395px] rounded-[28px] p-4 md:p-5 flex flex-row gap-4 md:gap-5">
+                    
+                    <!-- 左側：話筒底座凹槽 + 可拿起的白色立體話筒 -->
+                    <div class="relative w-[135px] md:w-[150px] h-full bg-[#d8d0be] rounded-2xl shadow-inner border border-[#bfb6a2] flex flex-col items-center justify-between py-4 px-2">
+                        <!-- 底座掛鉤開關（壓簧） -->
+                        <div class="w-8 h-6 bg-[#c7bea9] rounded border border-[#a89f8c] shadow-inner mt-6 flex items-center justify-center">
+                            <div id="hook-switch" class="w-4 h-3 bg-[#7c7465] rounded-sm transition-all"></div>
+                        </div>
+                        <div class="text-xs font-bold text-stone-500 text-center leading-tight">
+                            點擊話筒<br>接聽 / 掛斷
+                        </div>
+                        <!-- 話機喇叭孔裝飾 -->
+                        <div class="grid grid-cols-4 gap-1 opacity-40 mb-4">
+                            <span class="w-1.5 h-1.5 rounded-full bg-stone-700"></span><span class="w-1.5 h-1.5 rounded-full bg-stone-700"></span><span class="w-1.5 h-1.5 rounded-full bg-stone-700"></span><span class="w-1.5 h-1.5 rounded-full bg-stone-700"></span>
+                            <span class="w-1.5 h-1.5 rounded-full bg-stone-700"></span><span class="w-1.5 h-1.5 rounded-full bg-stone-700"></span><span class="w-1.5 h-1.5 rounded-full bg-stone-700"></span><span class="w-1.5 h-1.5 rounded-full bg-stone-700"></span>
+                        </div>
+
+                        <!-- ★ 核心互動元件：白色立體話筒 ★ -->
+                        <div id="white-handset" onclick="safeAction(() => handleHandsetClick())" role="button" aria-label="白色電話聽筒"
+                             class="handset-unit absolute -top-3 left-1.5 right-1.5 -bottom-3 rounded-[26px] flex flex-col justify-between items-center py-4 px-2">
+                            <!-- 聽筒上方（耳機端） -->
+                            <div class="w-full h-16 rounded-t-[20px] bg-gradient-to-b from-white/70 to-transparent border-b border-stone-300/60 flex flex-col items-center justify-center">
+                                <span id="handset-badge" class="hidden bg-amber-400 text-slate-900 text-xs font-black px-2.5 py-1 rounded-full shadow animate-bounce">
+                                    點我接聽
+                                </span>
+                            </div>
+                            <!-- 握把中央標示 -->
+                            <div class="text-center opacity-75">
+                                <div class="text-xs font-black text-stone-500 tracking-widest">HANDSET</div>
+                                <div id="handset-action-label" class="text-xs font-bold text-stone-600 mt-1">
+                                    白色話筒
+                                </div>
+                            </div>
+                            <!-- 聽筒下方（麥克風端＋電話線接頭） -->
+                            <div class="w-full h-14 rounded-b-[20px] bg-gradient-to-t from-stone-200/80 to-transparent border-t border-stone-300/60 flex items-end justify-center pb-1">
+                                <div class="w-5 h-3.5 bg-stone-400/70 rounded-sm border border-stone-500/50"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右側：品牌標誌、便利貼、橘色分機索引表、按鍵區 -->
+                    <div class="flex-1 flex flex-col justify-between relative">
+                        
+                        <!-- 頂部：Cosmopol 商標 + 手寫便利貼 -->
+                        <div class="flex items-start justify-between mb-1">
+                            <div>
+                                <div class="font-serif italic font-black text-xl md:text-2xl text-stone-800 tracking-tight leading-none">Cosmopol</div>
+                                <div class="text-[9px] font-bold text-stone-500 tracking-wider mt-0.5">MODEL: CEI-705B</div>
+                            </div>
+
+                            <!-- 模擬照片右上角手寫便利貼 -->
+                            <div class="bg-[#fdfcf7] border border-stone-300 shadow-sm px-2.5 py-1 rounded-sm -rotate-1 text-[11px] leading-tight text-blue-900 font-bold">
+                                <div class="text-center border-b border-blue-200 pb-0.5">全誼報修</div>
+                                <div class="font-mono text-[10px]">0800-880-928</div>
+                            </div>
+                        </div>
+
+                        <!-- 橘黃色速撥分機索引卡片 -->
+                        <div class="bg-[#e39d4c] border-2 border-[#b5762e] rounded-md p-1.5 shadow-inner text-xs font-bold text-stone-900 mb-1.5">
+                            <div class="grid grid-cols-2 gap-x-2 border-b border-[#b5762e] pb-0.5 text-[11px] text-stone-800">
+                                <div class="flex justify-between px-1"><span>名稱</span><span>分機</span></div>
+                                <div class="flex justify-between px-1"><span>名稱</span><span>分機</span></div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-x-2 pt-0.5 leading-snug">
+                                <div class="flex justify-between px-1 border-b border-[#c98538]"><span>特教班</span><span class="font-mono">101</span></div>
+                                <div class="flex justify-between px-1 border-b border-[#c98538]"><span>學務處</span><span class="font-mono">201</span></div>
+                                <div class="flex justify-between px-1"><span>保健室</span><span class="font-mono">305</span></div>
+                                <div class="flex justify-between px-1"><span>總務處</span><span class="font-mono">205</span></div>
+                            </div>
+                        </div>
+
+                        <div class="text-[8px] font-bold text-stone-500 tracking-widest mb-1">PROGRAMMABLE TELEPHONE SYSTEM</div>
+
+                        <!-- 數字鍵盤區 (3x4) + 右側機能鍵與紅色來電指示燈 -->
+                        <div class="grid grid-cols-4 gap-2 mb-2">
+                            <!-- 1-3 + 來電紅燈 -->
+                            <button onclick="safeAction(() => handleKeypadPress('1'))" class="phone-key h-8 rounded text-white font-bold text-sm flex items-center justify-center gap-1"><span class="text-[9px] opacity-70"></span>1</button>
+                            <button onclick="safeAction(() => handleKeypadPress('2'))" class="phone-key h-8 rounded text-white font-bold text-sm flex items-center justify-center gap-1"><span class="text-[8px] opacity-75">ABC</span>2</button>
+                            <button onclick="safeAction(() => handleKeypadPress('3'))" class="phone-key h-8 rounded text-white font-bold text-sm flex items-center justify-center gap-1"><span class="text-[8px] opacity-75">DEF</span>3</button>
+                            <!-- 右上角大顆紅色來電指示燈 -->
+                            <div id="ringer-lamp" class="h-8 rounded bg-[#9e2a1c] border-2 border-[#6e1b11] shadow-inner flex items-center justify-center" title="來電指示燈">
+                                <span class="text-[11px] font-bold text-red-100/90">來電</span>
+                            </div>
+
+                            <!-- 4-6 + 記憶 -->
+                            <button onclick="safeAction(() => handleKeypadPress('4'))" class="phone-key h-8 rounded text-white font-bold text-sm flex items-center justify-center gap-1"><span class="text-[8px] opacity-75">GHI</span>4</button>
+                            <button onclick="safeAction(() => handleKeypadPress('5'))" class="phone-key h-8 rounded text-white font-bold text-sm flex items-center justify-center gap-1"><span class="text-[8px] opacity-75">JKL</span>5</button>
+                            <button onclick="safeAction(() => handleKeypadPress('6'))" class="phone-key h-8 rounded text-white font-bold text-sm flex items-center justify-center gap-1"><span class="text-[8px] opacity-75">MNO</span>6</button>
+                            <button onclick="safeAction(() => showGentleHint('這顆「記憶鍵」今天練習用不到喔！'))" class="phone-key h-8 rounded text-stone-200 text-[10px] font-bold">記憶</button>
+
+                            <!-- 7-9 + 自動重撥 -->
+                            <button onclick="safeAction(() => handleKeypadPress('7'))" class="phone-key h-8 rounded text-white font-bold text-sm flex items-center justify-center gap-1"><span class="text-[8px] opacity-75">PRS</span>7</button>
+                            <button onclick="safeAction(() => handleKeypadPress('8'))" class="phone-key h-8 rounded text-white font-bold text-sm flex items-center justify-center gap-1"><span class="text-[8px] opacity-75">TUV</span>8</button>
+                            <button onclick="safeAction(() => handleKeypadPress('9'))" class="phone-key h-8 rounded text-white font-bold text-sm flex items-center justify-center gap-1"><span class="text-[8px] opacity-75">WXY</span>9</button>
+                            <button onclick="safeAction(() => showGentleHint('這顆「自動重撥」今天練習用不到喔！'))" class="phone-key h-8 rounded text-stone-200 text-[9px] font-bold">自動重撥</button>
+
+                            <!-- * 0 # + 重撥 -->
+                            <button onclick="safeAction(() => handleKeypadPress('*'))" class="phone-key h-8 rounded text-white font-bold text-base">*</button>
+                            <button onclick="safeAction(() => handleKeypadPress('0'))" class="phone-key h-8 rounded text-white font-bold text-sm flex items-center justify-center gap-1"><span class="text-[7px] opacity-75">OPER</span>0</button>
+                            <button onclick="safeAction(() => handleKeypadPress('#'))" class="phone-key h-8 rounded text-white font-bold text-base">#</button>
+                            <button onclick="safeAction(() => showGentleHint('這顆「重撥鍵」今天練習用不到喔！'))" class="phone-key h-8 rounded text-stone-200 text-[10px] font-bold">重撥</button>
+                        </div>
+
+                        <!-- OA-PHONE 標誌與底部 4 顆大按鍵（轉接停用、靜音/保留防呆提示、橘色免持提示） -->
+                        <div>
+                            <div class="text-[11px] font-black text-stone-800 tracking-wider mb-1">OA-PHONE</div>
+                            <div class="grid grid-cols-4 gap-2 text-center">
+                                <!-- 轉接（停用裝飾） -->
+                                <div class="flex flex-col items-center opacity-50 cursor-not-allowed" title="本次練習不考轉接">
+                                    <div class="w-full h-7 rounded bg-stone-300 border border-stone-400"></div>
+                                    <span class="text-[10px] font-bold text-stone-600 mt-1">轉接(停用)</span>
+                                </div>
+                                <!-- 靜音 -->
+                                <div class="flex flex-col items-center">
+                                    <button onclick="safeAction(() => showGentleHint('現在正在對話練習中，不需要按「靜音」喔！'))" class="func-key-white w-full h-7 rounded border border-stone-300"></button>
+                                    <span class="text-[10px] font-bold text-stone-700 mt-1">靜音</span>
+                                </div>
+                                <!-- 保留 -->
+                                <div class="flex flex-col items-center">
+                                    <button onclick="safeAction(() => showGentleHint('現在正在對話練習中，不需要按「保留」喔！'))" class="func-key-white w-full h-7 rounded border border-stone-300"></button>
+                                    <span class="text-[10px] font-bold text-stone-700 mt-1">保留</span>
+                                </div>
+                                <!-- 免持聽筒 -->
+                                <div class="flex flex-col items-center">
+                                    <button onclick="safeAction(() => showGentleHint('請點擊左邊的「白色話筒」拿起來接聽喔！'))" class="func-key-orange w-full h-7 rounded border border-orange-700"></button>
+                                    <span class="text-[10px] font-bold text-stone-700 mt-1">免持聽筒</span>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部：Web Audio API 麥克風即時監聽與聲音放大器面板 -->
+            <div class="w-full max-w-3xl bg-slate-800/95 text-white rounded-2xl px-4 py-2.5 shadow-xl border border-slate-600 flex flex-wrap md:flex-nowrap items-center justify-between gap-3 shrink-0 z-20">
+                <!-- 左：啟動麥克風按鈕 -->
+                <div class="flex items-center gap-2.5">
+                    <button id="btn-mic-toggle" onclick="safeAction(() => toggleMicrophoneMonitor())" class="bg-sky-600 hover:bg-sky-500 active:scale-95 text-white font-bold px-3.5 py-2 rounded-xl shadow flex items-center gap-2 text-xs md:text-sm transition">
+                        <span id="mic-icon" class="text-lg">🎙️</span>
+                        <span id="mic-btn-label">啟動麥克風聽自己聲音</span>
+                    </button>
+                    <span id="mic-status-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-700 text-slate-300">
+                        未啟動
+                    </span>
+                </div>
+
+                <!-- 中：即時綠色音量聲波條 -->
+                <div class="flex-1 flex items-center gap-2 min-w-[140px]">
+                    <span class="text-xs text-slate-300 font-bold shrink-0">音量:</span>
+                    <div class="flex-1 h-4 bg-slate-900 rounded-full overflow-hidden p-0.5 border border-slate-600 flex items-center gap-0.5" id="mic-visualizer-bars">
+                        <!-- 16 格綠色音量能量條 -->
+                    </div>
+                </div>
+
+                <!-- 右：放大倍率滑桿 (1.0x ~ 2.5x) -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <label for="mic-gain-slider" class="text-xs font-bold text-amber-300">
+                        放大: <span id="mic-gain-value" class="font-mono text-sm">1.6x</span>
+                    </label>
+                    <input id="mic-gain-slider" type="range" min="1.0" max="2.5" step="0.1" value="1.6" oninput="updateMicGain(this.value)"
+                           class="w-24 md:w-28 accent-emerald-400 cursor-pointer">
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= 右側 30%：純繁體中文大字體對話鷹架與數位留言便條紙 ================= -->
+        <aside class="w-[30%] h-full bg-slate-50 border-l-4 border-slate-300 flex flex-col justify-between p-3 md:p-4 shadow-2xl overflow-hidden">
+            
+            <!-- 關卡任務目標卡 -->
+            <div class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3 shrink-0">
+                <div class="flex items-center justify-between mb-1">
+                    <span id="stage-badge" class="bg-indigo-600 text-white text-xs font-black px-2.5 py-0.5 rounded-lg">
+                        第 1 關
+                    </span>
+                    <span id="step-progress" class="text-xs font-bold text-indigo-700">步驟 1 / 2</span>
+                </div>
+                <h2 id="level-title" class="text-lg md:text-xl font-black text-slate-900 leading-snug">
+                    <!-- 動態關卡標題 -->
+                </h2>
+            </div>
+
+            <!-- 中央動態對話與互動區（支援自動捲動） -->
+            <div id="dialogue-container" class="flex-1 my-2.5 overflow-y-auto custom-scroll flex flex-col gap-3 pr-1">
+                
+                <!-- 1. 來電者對話氣泡 -->
+                <div id="caller-box" class="hidden bg-white border-2 border-sky-300 rounded-2xl p-3.5 shadow-sm">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-sm font-black text-sky-700 flex items-center gap-1">
+                            📞 <span id="caller-name">來電者</span>
+                        </span>
+                        <button onclick="safeAction(() => replayCallerSpeech())" class="bg-sky-100 hover:bg-sky-200 active:scale-95 text-sky-800 text-xs font-black px-2.5 py-1.5 rounded-xl flex items-center gap-1 transition">
+                            🔊 再聽一次
+                        </button>
+                    </div>
+                    <div id="caller-text" class="text-lg md:text-xl font-bold text-slate-800 leading-relaxed bg-sky-50/80 p-3 rounded-xl">
+                        <!-- 來電者對話內容 -->
+                    </div>
+                </div>
+
+                <!-- 2. 無錯誤學習溫和回饋框 -->
+                <div id="feedback-box" class="hidden bg-amber-50 border-2 border-amber-400 rounded-2xl p-3.5 shadow-sm">
+                    <div class="flex items-start gap-2">
+                        <span class="text-xl shrink-0">🌟</span>
+                        <div id="feedback-text" class="text-base md:text-lg font-bold text-amber-900 leading-relaxed">
+                            <!-- 溫和糾正提示 -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. 學生應對選項區 -->
+                <div id="options-box" class="flex flex-col gap-2.5">
+                    <!-- 動態生成選項大按鈕 -->
+                </div>
+
+                <!-- 4. 第三關專屬：黃色數位留言便條紙 -->
+                <div id="memo-pad-box" class="hidden bg-[#fef08a] border-2 border-amber-400 rounded-2xl p-3.5 shadow-md relative">
+                    <div class="text-center font-black text-amber-900 border-b-2 border-amber-300 pb-1.5 mb-3 text-lg">
+                        📝 電話留言便條紙
+                    </div>
+
+                    <!-- 欄位 1：誰打來的 -->
+                    <div class="mb-3">
+                        <div class="text-sm font-black text-amber-900 mb-1.5">1. 誰打來的？</div>
+                        <div class="grid grid-cols-2 gap-2" id="memo-caller-choices"></div>
+                    </div>
+
+                    <!-- 欄位 2：找哪位老師 -->
+                    <div class="mb-3">
+                        <div class="text-sm font-black text-amber-900 mb-1.5">2. 找哪位老師？</div>
+                        <div class="grid grid-cols-2 gap-2" id="memo-target-choices"></div>
+                    </div>
+
+                    <!-- 欄位 3：留言事項 -->
+                    <div class="mb-3.5">
+                        <div class="text-sm font-black text-amber-900 mb-1.5">3. 留言事項？</div>
+                        <div class="grid grid-cols-1 gap-2" id="memo-msg-choices"></div>
+                    </div>
+
+                    <button onclick="safeAction(() => submitMemoPad())" class="w-full bg-amber-600 hover:bg-amber-500 active:scale-95 text-white font-black py-3 rounded-xl shadow text-base md:text-lg transition">
+                        ✅ 寫好了，送出便條
+                    </button>
+                </div>
+
+                <!-- 5. 過關慶祝卡片 -->
+                <div id="completed-box" class="hidden bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-4 text-center shadow-md">
+                    <div class="text-4xl mb-2">🎉👏</div>
+                    <div class="text-xl font-black text-emerald-800 leading-relaxed mb-3">
+                        太棒了！你完成這一關了！
+                    </div>
+                    <button id="btn-next-level" onclick="safeAction(() => goToNextLevel())" class="w-full bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-black py-3 rounded-xl shadow-lg text-lg transition">
+                        ➡️ 挑戰下一關
+                    </button>
+                </div>
+
+            </div>
+
+            <!-- 底部：麥克風開口練習鼓勵提示條 -->
+            <div class="bg-slate-200/80 rounded-xl p-2.5 text-sm font-bold text-slate-700 leading-snug shrink-0 border border-slate-300">
+                🗣️ 小提醒：選好答案後，請對著麥克風大聲唸一遍喔！
+            </div>
+
+        </aside>
+    </main>
+
+    <script>
+        /* ============================================================================
+           1. 狀態機與全局變數定義（防呆設計核心）
+           ============================================================================ */
+        const STATES = {
+            IDLE: 'IDLE',               // 待機中（尚未按開始來電）
+            RINGING: 'RINGING',         // 電話響鈴中（等待點擊白色話筒拿起）
+            TALKING: 'TALKING',         // 通話中（選擇應對對話＋麥克風開口練習）
+            NOTE_TAKING: 'NOTE_TAKING', // 填寫數位留言便條紙（第三關專屬）
+            HANGUP_READY: 'HANGUP_READY', // 對話結束，等待點擊白色話筒放回底座掛斷
+            COMPLETED: 'COMPLETED'      // 本關卡完成
+        };
+
+        let currentState = STATES.IDLE;
+        let currentLevelIndex = 0;
+        let currentStepIndex = 0;
+        let isActionLocked = false; // 350ms 連點防抖鎖
+
+        // 聲音與麥克風相關變數
+        let audioCtx = null;
+        let ringInterval = null;
+        let micStream = null;
+        let micGainNode = null;
+        let micAnalyser = null;
+        let isMicActive = false;
+        let userTargetGain = 1.6;
+        let isTtsSpeaking = false;
+        let lastSpokenText = "";
+
+        // 第三關便條紙狀態
+        let memoSelection = { caller: '', target: '', msg: '' };
+
+        /* ============================================================================
+           2. 4 大循序漸進訓練關卡資料庫
+           ============================================================================ */
+        const LEVELS = [
+            {
+                id: 1,
+                shortTitle: "基本接聽",
+                title: "第一關：基本接聽與報單位",
+                callerName: "🏫 校內行政人員",
+                steps: [
+                    {
+                        callerSpeech: "您好，請問是特教班辦公室嗎？",
+                        options: [
+                            {
+                                text: "您好，這裡是特教班辦公室，請問找哪一位？",
+                                isCorrect: true,
+                                praise: "太棒了！報上單位名稱很有禮貌，請對麥克風唸一遍！"
+                            },
+                            {
+                                text: "喂？你誰啊？",
+                                isCorrect: false,
+                                hint: "直接說「喂？你誰啊？」會沒有禮貌喔，我們試試看先說「您好」並報上辦公室名稱！"
+                            }
+                        ]
+                    },
+                    {
+                        callerSpeech: "謝謝你，我只是確認一下電話有沒有通，再見！",
+                        options: [
+                            {
+                                text: "不客氣，謝謝您的來電，再見！",
+                                isCorrect: true,
+                                praise: "回答得非常有禮貌！請唸出來後，點擊白色話筒掛斷。"
+                            },
+                            {
+                                text: "喔，好。（直接掛掉）",
+                                isCorrect: false,
+                                hint: "對方說「再見」時，我們也要禮貌地說「謝謝您的來電，再見！」喔！"
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 2,
+                shortTitle: "家長詢問",
+                title: "第二關：家長來電詢問事項",
+                callerName: "👩 王媽媽（學生家長）",
+                steps: [
+                    {
+                        callerSpeech: "老師您好，我是王媽媽，想請問小明今天有帶餐盒嗎？",
+                        options: [
+                            {
+                                text: "王媽媽您好，我幫您看一下他的餐袋，有放在桌子上喔！",
+                                isCorrect: true,
+                                praise: "觀察得很仔細，回答得非常清楚！請對麥克風唸一遍！"
+                            },
+                            {
+                                text: "我不知道啦，你自己問他！",
+                                isCorrect: false,
+                                hint: "家長打電話來很關心孩子，我們要親切地幫忙確認再回答喔！"
+                            }
+                        ]
+                    },
+                    {
+                        callerSpeech: "太好了，謝謝你幫忙檢查！那我先掛電話囉，再見！",
+                        options: [
+                            {
+                                text: "不客氣，王媽媽再見！",
+                                isCorrect: true,
+                                praise: "完成對話囉！請對麥克風說再見，然後點擊白色話筒放回底座。"
+                            },
+                            {
+                                text: "掰掰。（大聲摔話筒）",
+                                isCorrect: false,
+                                hint: "對長輩和家長要說「王媽媽再見」，並且輕輕掛斷電話喔！"
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 3,
+                shortTitle: "代接留言",
+                title: "第三關：老師不在・代接與便條紙留言",
+                callerName: "👩 林媽媽（學生家長）",
+                hasMemoPad: true,
+                memoAnswer: {
+                    caller: "林媽媽",
+                    target: "陳老師",
+                    msg: "下課後請回電"
+                },
+                steps: [
+                    {
+                        callerSpeech: "您好，我是林媽媽，請問陳老師在嗎？",
+                        options: [
+                            {
+                                text: "林媽媽您好，陳老師現在正在上課，請問需要幫您留言嗎？",
+                                isCorrect: true,
+                                praise: "太標準了！清楚說明老師正在上課並主動詢問留言，請唸一遍！"
+                            },
+                            {
+                                text: "他不在，等一下再打來！",
+                                isCorrect: false,
+                                hint: "老師不在座位時，要禮貌說明「老師正在上課，請問需要幫您留言嗎？」"
+                            }
+                        ]
+                    },
+                    {
+                        callerSpeech: "好的，麻煩請陳老師下課後請回電給我，謝謝！",
+                        triggerMemo: true, // 選對後進入填寫便條紙步驟
+                        options: [
+                            {
+                                text: "好的林媽媽，我幫您記在便條紙上，請老師下課後回電！",
+                                isCorrect: true,
+                                praise: "太棒了！現在請在下方黃色「電話留言便條紙」點選記錄重點喔！"
+                            },
+                            {
+                                text: "好啦我記住了，不用寫。",
+                                isCorrect: false,
+                                hint: "只用腦袋記容易忘記，一定要寫在便條紙上轉交給老師才不會漏掉喔！"
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 4,
+                shortTitle: "打錯電話",
+                title: "第四關：打錯電話與禮貌結束通話",
+                callerName: "👨 陌生來電者",
+                steps: [
+                    {
+                        callerSpeech: "喂！請問王先生在嗎？我找王先生有急事！",
+                        options: [
+                            {
+                                text: "不好意思，您打錯電話了，這裡是特教班辦公室喔！",
+                                isCorrect: true,
+                                praise: "冷靜又有禮貌地告知打錯電話，做得非常好！請唸一遍！"
+                            },
+                            {
+                                text: "你打錯了啦！神經病！",
+                                isCorrect: false,
+                                hint: "對方是不小心撥錯號碼，我們要保持風度說「不好意思，您打錯電話了」喔！"
+                            }
+                        ]
+                    },
+                    {
+                        callerSpeech: "喔喔！抱歉抱歉，我按錯號碼了，真不好意思！",
+                        options: [
+                            {
+                                text: "沒關係，再見！",
+                                isCorrect: true,
+                                praise: "很有風度！請說完「沒關係，再見！」後，點擊白色話筒掛斷。"
+                            },
+                            {
+                                text: "下次看清楚再打！",
+                                isCorrect: false,
+                                hint: "對方已經道歉了，我們禮貌回答「沒關係，再見！」就可以掛斷囉！"
+                            }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        /* ============================================================================
+           3. 初始化與連點防抖保護 (Debounce)
+           ============================================================================ */
+        window.onload = function() {
+            renderLevelTabs();
+            initVisualizerBars();
+            loadLevel(0);
+        };
+
+        /**
+         * 350ms 連點防抖保護鎖，避免快速連點導致音效重疊或狀態錯亂
+         */
+        function safeAction(callback) {
+            if (isActionLocked) return;
+            isActionLocked = true;
+            try {
+                callback();
+            } catch (err) {
+                console.error("操作發生異常:", err);
+            }
+            setTimeout(() => {
+                isActionLocked = false;
+            }, 350);
+        }
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContextClass();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        /* ============================================================================
+           4. 關卡與狀態機控制流程
+           ============================================================================ */
+        function renderLevelTabs() {
+            const nav = document.getElementById('level-tabs');
+            nav.innerHTML = LEVELS.map((lvl, idx) => `
+                <button id="tab-lvl-${idx}" onclick="safeAction(() => loadLevel(${idx}))"
+                    class="px-3 md:px-4 py-1.5 rounded-xl font-black text-xs md:text-sm transition border-2 ${
+                        idx === currentLevelIndex 
+                        ? 'bg-amber-400 text-slate-900 border-amber-200 shadow' 
+                        : 'bg-slate-700 text-slate-200 border-slate-600 hover:bg-slate-600'
+                    }">
+                    ${lvl.id}. ${lvl.shortTitle}
+                </button>
+            `).join('');
+        }
+
+        function loadLevel(index) {
+            stopRingtone();
+            window.speechSynthesis.cancel();
+            currentLevelIndex = index;
+            currentStepIndex = 0;
+            currentState = STATES.IDLE;
+            memoSelection = { caller: '', target: '', msg: '' };
+
+            renderLevelTabs();
+            const lvl = LEVELS[currentLevelIndex];
+
+            // 更新右側標題與進度
+            document.getElementById('stage-badge').textContent = `第 ${lvl.id} 關`;
+            document.getElementById('level-title').textContent = lvl.title;
+            document.getElementById('step-progress').textContent = `步驟 1 / ${lvl.steps.length}`;
+
+            // 重置右側區塊顯示
+            document.getElementById('caller-box').classList.add('hidden');
+            document.getElementById('feedback-box').classList.add('hidden');
+            document.getElementById('options-box').innerHTML = '';
+            document.getElementById('memo-pad-box').classList.add('hidden');
+            document.getElementById('completed-box').classList.add('hidden');
+
+            // 重置話機外觀（話筒放回底座）
+            resetHandsetVisuals();
+
+            // 顯示開始按鈕與待機提示
+            const startBtn = document.getElementById('btn-start-call');
+            startBtn.classList.remove('hidden');
+            updateStatusBanner('🔔', `請按右邊的「開始來電」按鈕，讓電話響起來！`);
+        }
+
+        function resetCurrentLevel() {
+            loadLevel(currentLevelIndex);
+        }
+
+        function goToNextLevel() {
+            const nextIdx = (currentLevelIndex + 1) % LEVELS.length;
+            loadLevel(nextIdx);
+        }
+
+        function updateStatusBanner(icon, plainText, borderColor = 'border-amber-400') {
+            const banner = document.getElementById('phone-status-banner');
+            banner.className = `w-full max-w-3xl bg-white/95 backdrop-blur border-2 ${borderColor} rounded-2xl px-4 py-2.5 shadow-md flex items-center justify-between shrink-0 z-20 transition-colors`;
+            document.getElementById('status-icon').textContent = icon;
+            document.getElementById('status-text').textContent = plainText;
+        }
+
+        function showGentleHint(plainText) {
+            const fbBox = document.getElementById('feedback-box');
+            const fbText = document.getElementById('feedback-text');
+            fbBox.classList.remove('hidden');
+            fbText.textContent = plainText;
+            playSoftBeep(330, 0.15);
+        }
+
+        /* ============================================================================
+           5. 電話響鈴、話筒拿起/放下動畫與狀態轉換
+           ============================================================================ */
+        function startIncomingCall() {
+            if (currentState !== STATES.IDLE) return;
+            ensureAudioContext();
+
+            currentState = STATES.RINGING;
+            document.getElementById('btn-start-call').classList.add('hidden');
+            document.getElementById('feedback-box').classList.add('hidden');
+
+            // 啟動紅燈閃爍與話筒晃動發光
+            document.getElementById('ringer-lamp').classList.add('ringer-lamp-active');
+            const handset = document.getElementById('white-handset');
+            handset.classList.add('handset-ringing');
+            document.getElementById('handset-badge').classList.remove('hidden');
+
+            updateStatusBanner('☎️', '電話響了！請點擊左邊的「白色話筒」拿起來接聽！', 'border-red-500');
+            startRingtone();
+        }
+
+        /**
+         * 核心互動：點擊左側白色話筒（接聽或掛斷）
+         */
+        function handleHandsetClick() {
+            ensureAudioContext();
+
+            if (currentState === STATES.IDLE) {
+                showGentleHint('現在還沒有電話打進來喔，請按上方的「開始來電」按鈕！');
+                return;
+            }
+
+            if (currentState === STATES.RINGING) {
+                // 執行接聽動作：停止響鈴、移開白色話筒
+                stopRingtone();
+                currentState = STATES.TALKING;
+                liftHandsetVisuals();
+                playClickSound();
+                updateStatusBanner('🗣️', '接通了！請聽對方說話，並在右邊選擇有禮貌的回答！', 'border-emerald-500');
+                renderCurrentStep();
+                return;
+            }
+
+            if (currentState === STATES.TALKING || currentState === STATES.NOTE_TAKING) {
+                showGentleHint('還沒說再見掛斷喔！請先完成右邊的對話或留言便條紙。');
+                return;
+            }
+
+            if (currentState === STATES.HANGUP_READY) {
+                // 執行掛斷動作：話筒放回底座
+                playClickSound();
+                resetHandsetVisuals();
+                currentState = STATES.COMPLETED;
+                updateStatusBanner('🎉', '掛斷完成！你表現得非常棒！', 'border-emerald-500');
+
+                document.getElementById('caller-box').classList.add('hidden');
+                document.getElementById('options-box').innerHTML = '';
+                document.getElementById('memo-pad-box').classList.add('hidden');
+                document.getElementById('feedback-box').classList.add('hidden');
+                document.getElementById('completed-box').classList.remove('hidden');
+                playSuccessChime();
+                return;
+            }
+        }
+
+        function handleKeypadPress(digit) {
+            ensureAudioContext();
+            // 播放標準雙音多頻 DTMF 按鍵音
+            const freqs = {
+                '1': 697, '2': 720, '3': 750,
+                '4': 770, '5': 800, '6': 830,
+                '7': 852, '8': 880, '9': 910,
+                '*': 941, '0': 960, '#': 990
+            };
+            playSoftBeep(freqs[digit] || 800, 0.12);
+            showGentleHint(`你按了數字 ${digit}，今天練習只要點擊「白色話筒」接聽就好囉！`);
+        }
+
+        function liftHandsetVisuals() {
+            document.getElementById('ringer-lamp').classList.remove('ringer-lamp-active');
+            document.getElementById('handset-badge').classList.add('hidden');
+            const handset = document.getElementById('white-handset');
+            handset.classList.remove('handset-ringing', 'handset-hangup-prompt');
+            handset.classList.add('handset-lifted');
+            document.getElementById('hook-switch').style.transform = 'scaleY(1.3)';
+
+            // 電話線跟著話筒往左上方延伸
+            document.getElementById('phone-cord-path').setAttribute('d', 'M 170 330 C 120 420, 140 490, 200 490 C 250 490, 250 420, 275 375');
+            document.getElementById('phone-cord-coil').setAttribute('d', 'M 170 330 C 120 420, 140 490, 200 490 C 250 490, 250 420, 275 375');
+        }
+
+        function promptHangupVisuals() {
+            const handset = document.getElementById('white-handset');
+            handset.classList.remove('handset-lifted');
+            handset.classList.add('handset-hangup-prompt');
+            const badge = document.getElementById('handset-badge');
+            badge.textContent = '點我掛斷';
+            badge.classList.remove('hidden', 'bg-amber-400');
+            badge.classList.add('bg-rose-500', 'text-white');
+        }
+
+        function resetHandsetVisuals() {
+            document.getElementById('ringer-lamp').classList.remove('ringer-lamp-active');
+            const badge = document.getElementById('handset-badge');
+            badge.textContent = '點我接聽';
+            badge.classList.add('hidden', 'bg-amber-400');
+            badge.classList.remove('bg-rose-500', 'text-white');
+
+            const handset = document.getElementById('white-handset');
+            handset.classList.remove('handset-ringing', 'handset-lifted', 'handset-hangup-prompt');
+            document.getElementById('hook-switch').style.transform = 'scaleY(1)';
+
+            // 電話線恢復原位
+            document.getElementById('phone-cord-path').setAttribute('d', 'M 225 360 C 170 430, 175 490, 215 490 C 255 490, 250 420, 275 375');
+            document.getElementById('phone-cord-coil').setAttribute('d', 'M 225 360 C 170 430, 175 490, 215 490 C 255 490, 250 420, 275 375');
+        }
+
+        /* ============================================================================
+           6. 右側對話步驟渲染、TTS 語音朗讀與便條紙互動
+           ============================================================================ */
+        function renderCurrentStep() {
+            const lvl = LEVELS[currentLevelIndex];
+            const step = lvl.steps[currentStepIndex];
+
+            document.getElementById('step-progress').textContent = `步驟 ${currentStepIndex + 1} / ${lvl.steps.length}`;
+            document.getElementById('feedback-box').classList.add('hidden');
+
+            // 顯示來電者對話框並自動朗讀
+            const callerBox = document.getElementById('caller-box');
+            callerBox.classList.remove('hidden');
+            document.getElementById('caller-name').textContent = lvl.callerName;
+            document.getElementById('caller-text').textContent = step.callerSpeech;
+
+            speakCallerText(step.callerSpeech);
+
+            // 渲染應對選項大按鈕
+            const optionsBox = document.getElementById('options-box');
+            optionsBox.innerHTML = step.options.map((opt, idx) => `
+                <button onclick="safeAction(() => handleOptionSelect(${idx}))"
+                    class="w-full text-left bg-white hover:bg-indigo-50 active:scale-[0.98] border-2 border-slate-300 hover:border-indigo-400 rounded-2xl p-3.5 shadow-sm transition">
+                    <div class="text-base md:text-lg font-bold text-slate-800 leading-relaxed">
+                        💬 ${opt.text}
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        function handleOptionSelect(optIdx) {
+            const lvl = LEVELS[currentLevelIndex];
+            const step = lvl.steps[currentStepIndex];
+            const chosen = step.options[optIdx];
+
+            if (!chosen.isCorrect) {
+                // 無錯誤學習：溫和說明原因，不扣分、可重選
+                showGentleHint(chosen.hint);
+                return;
+            }
+
+            // 選對了！給予肯定與麥克風開口練習提示
+            playSoftBeep(587.33, 0.15); // D5 悅耳提示音
+            const fbBox = document.getElementById('feedback-box');
+            fbBox.classList.remove('hidden');
+            document.getElementById('feedback-text').textContent = chosen.praise;
+
+            // 檢查是否觸發第三關便條紙
+            if (step.triggerMemo) {
+                currentState = STATES.NOTE_TAKING;
+                document.getElementById('options-box').innerHTML = '';
+                openMemoPad();
+                updateStatusBanner('📝', '請在右邊黃色「便條紙」上點選記錄重點！', 'border-amber-500');
+                return;
+            }
+
+            // 檢查是否還有下一步對話
+            if (currentStepIndex + 1 < lvl.steps.length) {
+                currentStepIndex++;
+                // 給予學生 3.2 秒對麥克風唸出剛剛選的句子，再進入下一句對話
+                document.getElementById('options-box').innerHTML = `
+                    <div class="bg-emerald-100 border-2 border-emerald-400 rounded-2xl p-3.5 text-center font-black text-emerald-900 leading-relaxed text-base md:text-lg">
+                        🎙️ 請對著麥克風大聲唸出：<br>
+                        <span class="text-indigo-800">「${chosen.text}」</span>
+                    </div>
+                `;
+                setTimeout(() => {
+                    if (currentState === STATES.TALKING) {
+                        renderCurrentStep();
+                    }
+                }, 3200);
+            } else {
+                // 所有對話完成 -> 進入等待掛斷狀態
+                enterHangupReadyState(chosen.text);
+            }
+        }
+
+        function enterHangupReadyState(lastSentence) {
+            currentState = STATES.HANGUP_READY;
+            document.getElementById('options-box').innerHTML = `
+                <div class="bg-rose-50 border-2 border-rose-400 rounded-2xl p-3.5 text-center font-black text-rose-900 leading-relaxed text-base md:text-lg">
+                    🎙️ 唸完「${lastSentence}」後，<br>
+                    ☎️ 請點擊左邊的「白色話筒」掛斷電話！
+                </div>
+            `;
+            promptHangupVisuals();
+            updateStatusBanner('☎️', '對話結束了！請點擊左邊的「白色話筒」放回底座掛斷！', 'border-rose-500');
+        }
+
+        /* ============================================================================
+           7. 第三關專屬：數位留言便條紙互動
+           ============================================================================ */
+        function openMemoPad() {
+            const pad = document.getElementById('memo-pad-box');
+            pad.classList.remove('hidden');
+
+            const callers = ["林媽媽", "王爸爸"];
+            const targets = ["陳老師", "李老師"];
+            const msgs = ["下課後請回電", "明天要請假"];
+
+            document.getElementById('memo-caller-choices').innerHTML = callers.map(c => `
+                <button onclick="safeAction(() => selectMemoField('caller', '${c}', this))"
+                    class="memo-btn-caller bg-white border-2 border-amber-300 rounded-xl py-2 px-2.5 font-bold text-base text-slate-800 hover:bg-amber-100 transition">
+                    ${c}
+                </button>
+            `).join('');
+
+            document.getElementById('memo-target-choices').innerHTML = targets.map(t => `
+                <button onclick="safeAction(() => selectMemoField('target', '${t}', this))"
+                    class="memo-btn-target bg-white border-2 border-amber-300 rounded-xl py-2 px-2.5 font-bold text-base text-slate-800 hover:bg-amber-100 transition">
+                    ${t}
+                </button>
+            `).join('');
+
+            document.getElementById('memo-msg-choices').innerHTML = msgs.map(m => `
+                <button onclick="safeAction(() => selectMemoField('msg', '${m}', this))"
+                    class="memo-btn-msg bg-white border-2 border-amber-300 rounded-xl py-2 px-2.5 font-bold text-base text-slate-800 hover:bg-amber-100 transition">
+                    ${m}
+                </button>
+            `).join('');
+        }
+
+        function selectMemoField(field, value, btnElement) {
+            memoSelection[field] = value;
+            playSoftBeep(523.25, 0.1);
+
+            // 更新該組按鈕的高亮選取狀態
+            document.querySelectorAll(`.memo-btn-${field}`).forEach(b => {
+                b.classList.remove('bg-amber-500', 'text-white', 'border-amber-700');
+                b.classList.add('bg-white', 'text-slate-800', 'border-amber-300');
+            });
+            btnElement.classList.remove('bg-white', 'text-slate-800', 'border-amber-300');
+            btnElement.classList.add('bg-amber-500', 'text-white', 'border-amber-700');
+        }
+
+        function submitMemoPad() {
+            const ans = LEVELS[currentLevelIndex].memoAnswer;
+            if (!memoSelection.caller || !memoSelection.target || !memoSelection.msg) {
+                showGentleHint('便條紙還有格子沒點選喔！請把 1、2、3 題都點選完成。');
+                return;
+            }
+            if (memoSelection.caller !== ans.caller) {
+                showGentleHint('再聽一次喔！剛剛打電話來的是「林媽媽」還是「王爸爸」呢？');
+                return;
+            }
+            if (memoSelection.target !== ans.target) {
+                showGentleHint('再想一下喔！林媽媽要找哪一位老師呢？');
+                return;
+            }
+            if (memoSelection.msg !== ans.msg) {
+                showGentleHint('留言事項選錯囉！林媽媽請老師「下課後請回電」。');
+                return;
+            }
+
+            // 便條紙全部正確！
+            playSuccessChime();
+            document.getElementById('memo-pad-box').classList.add('hidden');
+            document.getElementById('feedback-box').classList.remove('hidden');
+            document.getElementById('feedback-text').textContent = '便條紙寫得完全正確！請對林媽媽說「謝謝您的來電，再見！」，然後掛斷電話。';
+            enterHangupReadyState("好的，謝謝您的來電，再見！");
+        }
+
+        /* ============================================================================
+           8. TTS 語音朗讀（含防嘯叫自動靜音麥克風保護）
+           ============================================================================ */
+        function speakCallerText(text) {
+            lastSpokenText = text;
+            if (!('speechSynthesis' in window)) return;
+
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'zh-TW';
+            utterance.rate = 0.88; // 稍微放慢語速，讓特教學生聽得更清楚
+            utterance.pitch = 1.05;
+
+            // 防嘯叫保護：系統講話時，暫時將學生麥克風放大增益降為 0
+            utterance.onstart = () => {
+                isTtsSpeaking = true;
+                syncEffectiveMicGain();
+            };
+            utterance.onend = () => {
+                isTtsSpeaking = false;
+                syncEffectiveMicGain();
+            };
+            utterance.onerror = () => {
+                isTtsSpeaking = false;
+                syncEffectiveMicGain();
+            };
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function replayCallerSpeech() {
+            if (lastSpokenText) {
+                speakCallerText(lastSpokenText);
+            }
+        }
+
+        /* ============================================================================
+           10. Web Audio API 電話鈴聲與音效合成（不依賴外部音檔）
+           ============================================================================ */
+        function startRingtone() {
+            stopRingtone();
+            const playRingBurst = () => {
+                if (currentState !== STATES.RINGING) return;
+                ensureAudioContext();
+                const now = audioCtx.currentTime;
+
+                // 經典台灣辦公室雙頻震鈴 (440Hz + 480Hz 交錯調變)
+                const osc1 = audioCtx.createOscillator();
+                const osc2 = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+
+                osc1.type = 'triangle';
+                osc2.type = 'sine';
+                osc1.frequency.setValueAtTime(440, now);
+                osc2.frequency.setValueAtTime(480, now);
+
+                // 模擬機械鈴錘快速敲擊感
+                for (let i = 0; i < 16; i++) {
+                    const t = now + i * 0.06;
+                    gain.gain.setValueAtTime(0.16, t);
+                    gain.gain.setValueAtTime(0.03, t + 0.03);
+                }
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 1.05);
+
+                osc1.connect(gain);
+                osc2.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc1.start(now);
+                osc2.start(now);
+                osc1.stop(now + 1.05);
+                osc2.stop(now + 1.05);
+            };
+
+            playRingBurst();
+            ringInterval = setInterval(playRingBurst, 2200);
+        }
+
+        function stopRingtone() {
+            if (ringInterval) {
+                clearInterval(ringInterval);
+                ringInterval = null;
+            }
+        }
+
+        function playClickSound() {
+            ensureAudioContext();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(260, now);
+            osc.frequency.exponentialRampToValueAtTime(90, now + 0.08);
+            gain.gain.setValueAtTime(0.25, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.08);
+        }
+
+        function playSoftBeep(freq, duration) {
+            ensureAudioContext();
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + duration);
+        }
+
+        function playSuccessChime() {
+            ensureAudioContext();
+            const notes = [523.25, 659.25, 783.99, 1046.50]; // C5 E5 G5 C6
+            notes.forEach((freq, idx) => {
+                setTimeout(() => playSoftBeep(freq, 0.25), idx * 110);
+            });
+        }
+
+        /* ============================================================================
+           11. Web Audio API 麥克風即時收音放大監聽系統（讓學生聽到自己聲音）
+           ============================================================================ */
+        function initVisualizerBars() {
+            const container = document.getElementById('mic-visualizer-bars');
+            let html = '';
+            for (let i = 0; i < 16; i++) {
+                html += `<div class="mic-bar flex-1 h-full rounded-sm bg-slate-700 transition-colors duration-75"></div>`;
+            }
+            container.innerHTML = html;
+        }
+
+        async function toggleMicrophoneMonitor() {
+            ensureAudioContext();
+
+            if (isMicActive) {
+                // 關閉麥克風監聽
+                if (micStream) {
+                    micStream.getTracks().forEach(track => track.stop());
+                    micStream = null;
+                }
+                isMicActive = false;
+                document.getElementById('btn-mic-toggle').classList.replace('bg-rose-600', 'bg-sky-600');
+                document.getElementById('btn-mic-toggle').classList.replace('hover:bg-rose-500', 'hover:bg-sky-500');
+                document.getElementById('mic-btn-label').textContent = '啟動麥克風聽自己聲音';
+                document.getElementById('mic-status-badge').textContent = '未啟動';
+                document.getElementById('mic-status-badge').className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-700 text-slate-300';
+                return;
+            }
+
+            try {
+                // 請求平板麥克風權限並開啟回音消除與降噪
+                micStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: false
+                    }
+                });
+
+                const source = audioCtx.createMediaStreamSource(micStream);
+                micGainNode = audioCtx.createGain();
+                micAnalyser = audioCtx.createAnalyser();
+                micAnalyser.fftSize = 64;
+
+                // 串接節點：麥克風 -> 增益放大器 -> 分析器 -> 平板喇叭輸出
+                source.connect(micGainNode);
+                micGainNode.connect(micAnalyser);
+                micGainNode.connect(audioCtx.destination);
+
+                isMicActive = true;
+                syncEffectiveMicGain();
+
+                document.getElementById('btn-mic-toggle').classList.replace('bg-sky-600', 'bg-rose-600');
+                document.getElementById('btn-mic-toggle').classList.replace('hover:bg-sky-500', 'hover:bg-rose-500');
+                document.getElementById('mic-btn-label').textContent = '關閉麥克風監聽';
+                document.getElementById('mic-status-badge').textContent = '監聽放大中';
+                document.getElementById('mic-status-badge').className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-600 text-white animate-pulse';
+
+                startMicVisualizerLoop();
+            } catch (err) {
+                console.warn("麥克風權限取得失敗:", err);
+                showGentleHint('無法存取麥克風！請確認平板瀏覽器已允許麥克風權限。');
+            }
+        }
+
+        function updateMicGain(val) {
+            userTargetGain = parseFloat(val);
+            document.getElementById('mic-gain-value').textContent = `${userTargetGain.toFixed(1)}x`;
+            syncEffectiveMicGain();
+        }
+
+        /**
+         * 智慧增益控制：系統正在講話時自動暫停放大（防嘯叫/防重疊），講完立刻恢復
+         */
+        function syncEffectiveMicGain() {
+            if (!micGainNode || !audioCtx) return;
+            const target = (isMicActive && !isTtsSpeaking) ? userTargetGain : 0;
+            micGainNode.gain.setTargetAtTime(target, audioCtx.currentTime, 0.05);
+        }
+
+        function startMicVisualizerLoop() {
+            const bars = document.querySelectorAll('.mic-bar');
+            const dataArray = new Uint8Array(micAnalyser.frequencyBinCount);
+
+            function draw() {
+                if (!isMicActive || !micAnalyser) {
+                    bars.forEach(b => b.className = 'mic-bar flex-1 h-full rounded-sm bg-slate-700');
+                    return;
+                }
+                micAnalyser.getByteFrequencyData(dataArray);
+                let sum = 0;
+                for (let i = 0; i < dataArray.length; i++) {
+                    sum += dataArray[i];
+                }
+                const avg = sum / dataArray.length;
+                const activeCount = Math.min(16, Math.round((avg / 95) * 16));
+
+                bars.forEach((bar, idx) => {
+                    if (idx < activeCount) {
+                        if (idx >= 13) bar.className = 'mic-bar flex-1 h-full rounded-sm bg-rose-500';
+                        else if (idx >= 9) bar.className = 'mic-bar flex-1 h-full rounded-sm bg-amber-400';
+                        else bar.className = 'mic-bar flex-1 h-full rounded-sm bg-emerald-400';
+                    } else {
+                        bar.className = 'mic-bar flex-1 h-full rounded-sm bg-slate-700';
+                    }
+                });
+
+                requestAnimationFrame(draw);
+            }
+            requestAnimationFrame(draw);
+        }
+    </script>
+</body>
+</html>
